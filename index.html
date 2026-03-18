@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FocusPin">
+<title>FocusPin</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --border: #1e1e1e;
+    --text: #f0f0f0;
+    --muted: #444;
+    --green: #b8f5a0;
+    --yellow: #f5e67a;
+    --orange: #f5b87a;
+    --red: #f57a7a;
+    --accent: #b8f5a0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    overscroll-behavior: none;
+    user-select: none;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px 0;
+  }
+  .topbar-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .topbar-date {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ── MAIN SCORE ── */
+  .score-section {
+    flex: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 24px 24px;
+  }
+
+  .score-ring {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    margin-bottom: 16px;
+  }
+  .score-ring svg {
+    transform: rotate(-90deg);
+    width: 200px;
+    height: 200px;
+  }
+  .ring-bg { fill: none; stroke: var(--border); stroke-width: 6; }
+  .ring-fill {
+    fill: none;
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: 565;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.5s ease;
+  }
+
+  .score-inner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .score-number {
+    font-family: 'DM Mono', monospace;
+    font-size: 72px;
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    transition: color 0.5s ease;
+  }
+  .score-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .score-status {
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+    height: 18px;
+    transition: all 0.3s;
+  }
+
+  /* ── STREAK ── */
+  .streak-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .streak-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+  .streak-dot.active { background: var(--green); }
+  .streak-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-left: 4px;
+  }
+
+  /* ── ACTION BUTTONS ── */
+  .actions {
+    flex: 1;
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .action-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .action-btn:active {
+    transform: scale(0.98);
+    background: #161616;
+  }
+  .action-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .action-btn.flash::after {
+    background: rgba(255,255,255,0.04);
+    opacity: 1;
+    animation: flash-anim 0.4s ease forwards;
+  }
+  @keyframes flash-anim {
+    0% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .btn-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .btn-icon.unlock { background: #1a1a1a; }
+  .btn-icon.social { background: #1a1a1a; }
+  .btn-icon.timer-icon { background: #1a1a1a; }
+
+  .btn-text { flex: 1; }
+  .btn-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .btn-sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .btn-cost {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--red);
+  }
+
+  /* Timer button state */
+  .action-btn.timing {
+    border-color: #2a2a1a;
+    background: #131310;
+  }
+  .action-btn.timing .btn-cost { color: var(--yellow); }
+  .timer-live {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--yellow);
+    margin-top: 2px;
+  }
+
+  /* ── LOG SECTION ── */
+  .log-section {
+    padding: 16px 16px 24px;
+  }
+  .log-header {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    padding: 0 4px;
+  }
+  .log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 140px;
+    overflow-y: auto;
+  }
+  .log-list::-webkit-scrollbar { display: none; }
+  .log-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: var(--surface);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    animation: slide-in 0.3s ease;
+  }
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .log-desc { font-size: 12px; color: var(--muted); }
+  .log-pts {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--red);
+  }
+  .log-empty {
+    text-align: center;
+    font-size: 12px;
+    color: var(--border);
+    padding: 16px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── RESET BUTTON ── */
+  .reset-btn {
+    background: none;
+    border: none;
+    color: var(--border);
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    cursor: pointer;
+    display: block;
+    margin: 8px auto 0;
+    padding: 4px 12px;
+    transition: color 0.2s;
+  }
+  .reset-btn:active { color: var(--muted); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 8px 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--red);
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 99;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ── MODAL: Timer Input ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px 24px 0 0;
+    padding: 32px 24px 40px;
+    width: 100%;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .modal-overlay.open .modal-box { transform: translateY(0); }
+  .modal-title {
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .modal-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+  .modal-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .min-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .min-btn span { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .min-btn:active { background: #1a1a1a; border-color: #333; }
+  .modal-cancel {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    color: var(--muted);
+    font-size: 14px;
+    width: 100%;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="topbar-title">FocusPin</span>
+  <span class="topbar-date" id="dateLabel"></span>
+</div>
+
+<!-- SCORE RING -->
+<div class="score-section">
+  <div class="score-ring">
+    <svg viewBox="0 0 200 200">
+      <circle class="ring-bg" cx="100" cy="100" r="90"/>
+      <circle class="ring-fill" id="ringFill" cx="100" cy="100" r="90"/>
+    </svg>
+    <div class="score-inner">
+      <div class="score-number" id="scoreNum">100</div>
+      <div class="score-label">điểm</div>
+    </div>
+  </div>
+  <div class="score-status" id="scoreStatus">Tập trung hoàn hảo 🎯</div>
+  <div class="streak-row" id="streakRow"></div>
+</div>
+
+<!-- ACTION BUTTONS -->
+<div class="actions">
+
+  <button class="action-btn" id="btnUnlock" onclick="logUnlock()">
+    <div class="btn-icon unlock">📱</div>
+    <div class="btn-text">
+      <div class="btn-title">Mở điện thoại vô cớ</div>
+      <div class="btn-sub">Không có lý do cụ thể</div>
+    </div>
+    <div class="btn-cost">−3</div>
+  </button>
+
+  <button class="action-btn" id="btnSocial" onclick="logSocial()">
+    <div class="btn-icon social">📲</div>
+    <div class="btn-text">
+      <div class="btn-title">Vào mạng xã hội</div>
+      <div class="btn-sub">TikTok, FB, IG, YouTube...</div>
+    </div>
+    <div class="btn-cost">−8</div>
+  </button>
+
+  <button class="action-btn" id="btnTimer" onclick="handleTimer()">
+    <div class="btn-icon timer-icon">⏱</div>
+    <div class="btn-text">
+      <div class="btn-title" id="timerBtnTitle">Dùng quá lâu</div>
+      <div class="btn-sub" id="timerBtnSub">Bấm để bắt đầu tính giờ</div>
+      <div class="timer-live" id="timerLive" style="display:none"></div>
+    </div>
+    <div class="btn-cost" id="timerBtnCost">−?</div>
+  </button>
+
+</div>
+
+<!-- LOG -->
+<div class="log-section">
+  <div class="log-header">Nhật ký hôm nay</div>
+  <div class="log-list" id="logList">
+    <div class="log-empty" id="logEmpty">— chưa có sự kiện nào —</div>
+  </div>
+  <button class="reset-btn" onclick="confirmReset()">↺ reset hôm nay</button>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- TIMER MODAL -->
+<div class="modal-overlay" id="timerModal">
+  <div class="modal-box">
+    <div class="modal-title">Dùng bao lâu?</div>
+    <div class="modal-sub">Chọn thời gian bạn vừa bị sao nhãng</div>
+    <div class="modal-options">
+      <button class="min-btn" onclick="logTimer(5)">5 phút<span>−5 điểm</span></button>
+      <button class="min-btn" onclick="logTimer(10)">10 phút<span>−10 điểm</span></button>
+      <button class="min-btn" onclick="logTimer(15)">15 phút<span>−15 điểm</span></button>
+      <button class="min-btn" onclick="logTimer(20)">20 phút<span>−18 điểm</span></button>
+      <button class="min-btn" onclick="logTimer(30)">30 phút<span>−25 điểm</span></button>
+      <button class="min-btn" onclick="logTimer(60)">1 tiếng<span>−40 điểm</span></button>
+    </div>
+    <button class="modal-cancel" onclick="closeModal()">Huỷ</button>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+const STORE_KEY = 'focuspin_v2';
+let state = loadState();
+
+let timerActive = false;
+let timerStart = null;
+let timerInterval = null;
+
+// ── INIT ──
+checkDayReset();
+render();
+renderStreak();
+
+setInterval(() => {
+  if (timerActive) updateTimerDisplay();
+}, 1000);
+
+// Date label
+document.getElementById('dateLabel').textContent = new Date().toLocaleDateString('vi-VN', {day:'numeric', month:'short'});
+
+// ── LOAD / SAVE ──
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return defaultState();
+}
+function defaultState() {
+  return {
+    score: 100,
+    log: [],
+    date: today(),
+    streak: [],
+  };
+}
+function saveState() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(state));
+}
+function today() {
+  return new Date().toISOString().slice(0,10);
+}
+function checkDayReset() {
+  if (state.date !== today()) {
+    // Save yesterday's score to streak
+    state.streak = state.streak || [];
+    state.streak.push({ date: state.date, score: state.score });
+    if (state.streak.length > 7) state.streak.shift();
+    // Reset
+    state.score = 100;
+    state.log = [];
+    state.date = today();
+    saveState();
+  }
+}
+
+// ── SCORING ──
+function deduct(pts, label) {
+  if (state.score <= 0) { showToast('Hết điểm rồi 😵'); return; }
+  state.score = Math.max(0, state.score - pts);
+  state.log.unshift({ label, pts, time: new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}) });
+  if (state.log.length > 20) state.log.pop();
+  saveState();
+  render();
+  showToast(`−${pts} điểm`);
+}
+
+function logUnlock() {
+  pulse('btnUnlock');
+  deduct(3, '📱 Mở điện thoại vô cớ');
+}
+function logSocial() {
+  pulse('btnSocial');
+  deduct(8, '📲 Vào mạng xã hội');
+}
+
+// Timer mode: tap start → live count → tap stop → show modal
+function handleTimer() {
+  if (!timerActive) {
+    startTimer();
+  } else {
+    stopTimer();
+  }
+}
+function startTimer() {
+  timerActive = true;
+  timerStart = Date.now();
+  const btn = document.getElementById('btnTimer');
+  btn.classList.add('timing');
+  document.getElementById('timerBtnTitle').textContent = 'Đang tính giờ...';
+  document.getElementById('timerBtnSub').textContent = 'Bấm lại để dừng';
+  document.getElementById('timerLive').style.display = 'block';
+  document.getElementById('timerBtnCost').textContent = '⏱';
+  updateTimerDisplay();
+}
+function stopTimer() {
+  timerActive = false;
+  clearInterval(timerInterval);
+  const btn = document.getElementById('btnTimer');
+  btn.classList.remove('timing');
+  document.getElementById('timerBtnTitle').textContent = 'Dùng quá lâu';
+  document.getElementById('timerBtnSub').textContent = 'Bấm để bắt đầu tính giờ';
+  document.getElementById('timerLive').style.display = 'none';
+  document.getElementById('timerBtnCost').textContent = '−?';
+  // Show modal to log
+  openModal();
+}
+function updateTimerDisplay() {
+  if (!timerActive) return;
+  const elapsed = Math.floor((Date.now() - timerStart) / 1000);
+  const m = Math.floor(elapsed / 60);
+  const s = elapsed % 60;
+  document.getElementById('timerLive').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function openModal() { document.getElementById('timerModal').classList.add('open'); }
+function closeModal() { document.getElementById('timerModal').classList.remove('open'); }
+
+const TIMER_COSTS = { 5:5, 10:10, 15:15, 20:18, 30:25, 60:40 };
+function logTimer(mins) {
+  closeModal();
+  const pts = TIMER_COSTS[mins] || mins;
+  deduct(pts, `⏱ Dùng liên tục ${mins} phút`);
+}
+
+// ── RENDER ──
+function render() {
+  const score = state.score;
+  const numEl = document.getElementById('scoreNum');
+  const ring = document.getElementById('ringFill');
+
+  numEl.textContent = score;
+
+  // Ring
+  const circ = 2 * Math.PI * 90; // 565.48
+  const offset = circ * (1 - score / 100);
+  ring.style.strokeDashoffset = offset;
+
+  // Color
+  let color, statusText;
+  if (score >= 80) {
+    color = 'var(--green)'; statusText = 'Tập trung hoàn hảo 🎯';
+  } else if (score >= 60) {
+    color = 'var(--yellow)'; statusText = 'Khá ổn, tiếp tục nhé 💪';
+  } else if (score >= 40) {
+    color = 'var(--orange)'; statusText = 'Cẩn thận! Đang mất tập trung ⚠️';
+  } else if (score >= 20) {
+    color = 'var(--red)'; statusText = 'Sao nhãng nhiều quá rồi 😬';
+  } else {
+    color = 'var(--red)'; statusText = 'Hết điểm! Tắt điện thoại đi 😵';
+  }
+  ring.style.stroke = color;
+  numEl.style.color = color;
+  document.getElementById('scoreStatus').textContent = statusText;
+
+  // Log
+  const list = document.getElementById('logList');
+  const empty = document.getElementById('logEmpty');
+  if (state.log.length === 0) {
+    empty.style.display = 'block';
+    // Remove old items
+    [...list.querySelectorAll('.log-item')].forEach(e => e.remove());
+  } else {
+    empty.style.display = 'none';
+    [...list.querySelectorAll('.log-item')].forEach(e => e.remove());
+    state.log.forEach(item => {
+      const el = document.createElement('div');
+      el.className = 'log-item';
+      el.innerHTML = `<span class="log-desc">${item.time} · ${item.label}</span><span class="log-pts">−${item.pts}</span>`;
+      list.appendChild(el);
+    });
+  }
+}
+
+function renderStreak() {
+  const row = document.getElementById('streakRow');
+  const streak = state.streak || [];
+  row.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'streak-dot' + (streak[i] ? ' active' : '');
+    row.appendChild(dot);
+  }
+  const label = document.createElement('div');
+  label.className = 'streak-label';
+  label.textContent = `${streak.length} ngày`;
+  row.appendChild(label);
+}
+
+// ── UI HELPERS ──
+function pulse(id) {
+  const btn = document.getElementById(id);
+  btn.classList.remove('flash');
+  void btn.offsetWidth;
+  btn.classList.add('flash');
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function confirmReset() {
+  if (confirm('Reset điểm về 100 và xoá nhật ký hôm nay?')) {
+    state.score = 100;
+    state.log = [];
+    saveState();
+    render();
+  }
+}
+
+// Close modal on overlay tap
+document.getElementById('timerModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
